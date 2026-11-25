@@ -1,29 +1,31 @@
-## Modelo de Base de Datos
+# Modelo de Base de Datos
 
 ```mermaid
 erDiagram
-    usuario ||--o{ tipo_movimiento : realiza
-    usuario ||--|| cuenta : tiene
-    tipo_movimiento ||--|{ movimiento : contiene
+    
+    usuario ||--o{ cuenta : ""
+    usuario ||--o{ movimiento : ""
+    cuenta ||--o{ movimiento : ""
+    tipo_movimiento ||--o{ movimiento : ""
 
     usuario {
         int id PK
         varchar nombre
         varchar contrasena_hash
-        datetime creado_en
+        timestamp creado_en
     }
 
     cuenta {
         int id PK
         int usuario_id FK
         varchar nombre
-        varchar creado_en
+        timestamp creado_en
     }
 
     tipo_movimiento {
         int id PK
         varchar nombre
-        datetime creado_en
+        timestamp creado_en
     }
 
     movimiento {
@@ -34,7 +36,7 @@ erDiagram
         varchar nombre
         decimal monto
         date fecha
-        datetime creado_en
+        timestamp creado_en
 
 
     }
