@@ -4,39 +4,42 @@
 erDiagram
     
     usuario ||--o{ cuenta : ""
-    usuario ||--o{ movimiento : ""
     cuenta ||--o{ movimiento : ""
     tipo_movimiento ||--o{ movimiento : ""
 
     usuario {
-        int id PK
-        varchar nombre
-        varchar contrasena_hash
-        timestamp creado_en
+        int id PK "NOT NULL"
+        varchar nombre_usuario UK "NOT NULL"
+        varchar contrasena_hash  "NOT NULL"
+        timestamptz creado_en "NOT NULL DEFAULT NOW()"
+        boolean esta_eliminado "NOT NULL DEFAULT FALSE"
     }
 
     cuenta {
-        int id PK
-        int usuario_id FK
-        varchar nombre
-        timestamp creado_en
+        int id PK "NOT NULL"
+        int usuario_id FK "NOT NULL"
+        varchar nombre "NOT NULL"
+        timestamptz creado_en "NOT NULL DEFAULT NOW()"
+        boolean esta_eliminado "NOT NULL DEFAULT FALSE"
     }
 
     tipo_movimiento {
-        int id PK
-        varchar nombre
-        timestamp creado_en
+        int id PK "NOT NULL"
+        varchar nombre UK "NOT NULL"
+        timestamptz creado_en "NOT NULL DEFAULT NOW()"
+        boolean esta_eliminado "NOT NULL DEFAULT FALSE"
+
     }
 
     movimiento {
-        int id PK
-        int usuario_id FK
-        int cuenta_id FK
-        int tipo_movimiento_id FK
-        varchar nombre
-        decimal monto
-        date fecha
-        timestamp creado_en
+        int id PK "NOT NULL"
+        int cuenta_id FK "NOT NULL"
+        int tipo_movimiento_id FK "NOT NULL"
+        varchar nombre "NOT NULL"
+        decimal monto "NUMERIC (12,2), CHECK > 0 NOT NULL" 
+        date fecha "NOT NULL"
+        timestamptz creado_en "NOT NULL DEFAULT NOW()"
+        boolean esta_eliminado "NOT NULL DEFAULT FALSE"
 
 
     }
