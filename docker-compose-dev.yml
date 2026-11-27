@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:19.0-alpine3.24
+    container_name: app_db
+    restart: unless-stopped
+    env_file:
+      - .env-db
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ./docker_volumes/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - app_net
+
+  pgadmin_perms:
+    image: alpine:3.21
+    container_name: app_pgadmin_perms
+    command: chown -R 5050:5050 /var/lib/pgadmin
+    volumes:
+      - ./docker_volumes/pgadmin:/var/lib/pgadmin
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19.0
+    container_name: app_pgadmin
+    restart: unless-stopped
+    env_file:
+      - .env-db
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - ./docker_volumes/pgadmin:/var/lib/pgadmin
+    depends_on:
+      db:
+        condition: service_healthy
+      pgadmin_perms:
+        condition: service_completed_successfully
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
