@@ -52,16 +52,16 @@ finanzas-personales-python/
 Cada módulo se completa y verifica con sus tests en verde antes de hacer commit.
 
 ### Módulo 1: Infraestructura Base, Conexión a BD y Modelos ORM *(Desarrollo → Test)*
-- [ ] Inicializar `backend/` con `uv` (`pyproject.toml` y `.venv`).
-- [ ] Configurar lectura de variables de entorno (`core/config.py`) y conexión a PostgreSQL (`core/database.py`).
-- [ ] Mapear las 4 tablas definidas en `database/init.sql`:
+- [x] Inicializar `backend/` con `uv` (`pyproject.toml` y `.venv`).
+- [x] Configurar lectura de variables de entorno (`core/config.py`) y conexión a PostgreSQL (`core/database.py`).
+- [x] Mapear las 4 tablas definidas en `database/init.sql`:
   - `usuario`
   - `cuenta`
   - `tipo_movimiento`
   - `movimiento`
-- [ ] Crear endpoint `GET /health` que verifique el estado de la API y la conexión con PostgreSQL.
-- [ ] Configurar `tests/conftest.py` con aislamiento transaccional (*rollback* automático al finalizar cada test).
-- [ ] **Tests (`tests/test_health.py`):**
+- [x] Crear endpoint `GET /health` que verifique el estado de la API y la conexión con PostgreSQL.
+- [x] Configurar `tests/conftest.py` con aislamiento transaccional (*rollback* automático al finalizar cada test).
+- [x] **Tests (`tests/test_health.py`):**
   - Verificar que `GET /health` responde `200 OK`.
   - Verificar que el catálogo `tipo_movimiento` en la BD contiene los 4 tipos base (`ingreso`, `gasto`, `entrada_cuenta`, `salida_cuenta`) con sus signos (`1`, `-1`).
 
