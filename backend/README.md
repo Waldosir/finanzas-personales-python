@@ -68,14 +68,14 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
 ---
 
 ### Módulo 2: Usuarios y Autenticación JWT *(Test → Desarrollo / TDD)*
-- [ ] **Tests primero (`tests/test_auth.py`):**
+- [x] **Tests primero (`tests/test_auth.py`):**
   - Registrar un usuario nuevo (`POST /auth/register`) y comprobar que `contrasena_hash` no es texto plano.
   - Rechazar registro con `nombre_usuario` duplicado (`409 Conflict` / `400 Bad Request`).
   - Iniciar sesión (`POST /auth/login`) con credenciales válidas y obtener un token JWT.
   - Rechazar login con contraseña incorrecta o usuario inexistente (`401 Unauthorized`).
   - Consultar perfil propio autenticado (`GET /usuarios/me`).
   - Realizar borrado lógico del usuario (`DELETE /usuarios/me` → `esta_eliminado = TRUE`) y verificar que ya no puede autenticarse ni usar su token.
-- [ ] **Desarrollo:**
+- [x] **Desarrollo:**
   - Implementar utilidades en `core/security.py` (hash/verificación de contraseña y creación/lectura de JWT).
   - Implementar esquemas, servicio y routers `/auth` y `/usuarios`.
 
