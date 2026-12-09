@@ -1,3 +1,8 @@
+from app.schemas.cuenta import (
+    CuentaCreate,
+    CuentaResponse,
+    CuentaUpdate,
+)
 from app.schemas.usuario import (
     TokenResponse,
     UsuarioCreate,
@@ -10,4 +15,7 @@ __all__ = [
     "UsuarioLogin",
     "UsuarioResponse",
     "TokenResponse",
+    "CuentaCreate",
+    "CuentaUpdate",
+    "CuentaResponse",
 ]
