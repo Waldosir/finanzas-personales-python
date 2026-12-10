@@ -82,7 +82,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
 ---
 
 ### Módulo 3: Cuentas y Cálculo de Saldo *(Test → Desarrollo / TDD)*
-- [ ] **Tests primero (`tests/test_cuentas.py`):**
+- [x] **Tests primero (`tests/test_cuentas.py`):**
   - Crear cuenta asociada al usuario autenticado (`POST /cuentas`).
   - Rechazar creación o renombrado de cuenta si el mismo usuario ya tiene otra cuenta activa (`esta_eliminado = FALSE`) con el mismo nombre.
   - Permitir reutilizar el nombre de una cuenta si la anterior del mismo usuario fue eliminada lógicamente (`esta_eliminado = TRUE`).
@@ -91,7 +91,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
   - Consultar detalle de una cuenta (`GET /cuentas/{id}`) incluyendo su `saldo_actual` calculado (`0.00` al inicio).
   - Actualizar nombre de una cuenta (`PATCH /cuentas/{id}`).
   - Borrar lógicamente una cuenta con saldo `0.00` (`DELETE /cuentas/{id}` → `esta_eliminado = TRUE`).
-- [ ] **Desarrollo:**
+- [x] **Desarrollo:**
   - Implementar esquemas, servicio de cuentas (con cálculo `SUM(movimiento.monto * tipo_movimiento.signo)`) y router `/cuentas`.
 
 ---
