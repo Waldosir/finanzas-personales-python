@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    CORS_ORIGINS: str
+
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env-backend",
         env_file_encoding="utf-8",
@@ -35,6 +37,16 @@ class Settings(BaseSettings):
             f"postgresql+psycopg://{user}:{password}"
             f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Convierte CORS_ORIGINS (separado por comas) en una lista limpia de orígenes."""
+        return [
+            origin.strip()
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
 
 
 settings = Settings()

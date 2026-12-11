@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre, Usuario
 
 
@@ -33,3 +34,30 @@ def test_modelos_orm_registrados() -> None:
     assert Cuenta.__tablename__ == "cuenta"
     assert TipoMovimiento.__tablename__ == "tipo_movimiento"
     assert Movimiento.__tablename__ == "movimiento"
+
+
+def test_cors_permite_origen_configurado(client: TestClient) -> None:
+    """Preflight OPTIONS desde un origen configurado en CORS_ORIGINS devuelve el header CORS."""
+    assert settings.cors_origins_list, "CORS_ORIGINS debe contener al menos un origen."
+    origen_permitido = settings.cors_origins_list[0]
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": origen_permitido,
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == origen_permitido
+
+
+def test_cors_bloquea_origen_no_autorizado(client: TestClient) -> None:
+    """Preflight OPTIONS desde un origen no autorizado no recibe permiso CORS."""
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "https://origen-no-autorizado.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert "access-control-allow-origin" not in response.headers
