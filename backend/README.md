@@ -35,14 +35,15 @@ finanzas-personales-python/
     │   ├── models/            # Modelos ORM (Usuario, Cuenta, TipoMovimiento, Movimiento)
     │   ├── schemas/           # Esquemas Pydantic (Request / Response)
     │   ├── services/          # Lógica de negocio y reglas financieras
-    │   └── routers/           # Endpoints HTTP (/health, /auth, /usuarios, /cuentas, /movimientos)
+    │   └── routers/           # Endpoints HTTP (/health, /auth, /usuarios, /cuentas, /movimientos, /resumen)
     └── tests/
         ├── conftest.py        # Fixtures de pytest (sesión de BD con rollback y TestClient)
         ├── test_health.py
         ├── test_auth.py
         ├── test_cuentas.py
         ├── test_movimientos.py
-        └── test_traspasos.py
+        ├── test_traspasos.py
+        └── test_resumen.py
 ```
 
 ---
@@ -123,6 +124,18 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
   - Rechazar traspaso si alguna de las dos cuentas está eliminada o no pertenece al usuario autenticado.
 - [x] **Desarrollo:**
   - Implementar servicio transaccional de traspasos y endpoint en `/movimientos/traspaso`.
+
+---
+
+### Módulo 6: Pulido del Backend (CORS, Paginación y Resumen Financiero) *(Test → Desarrollo / TDD)*
+- [x] **CORS configurable:**
+  - Variable obligatoria `CORS_ORIGINS` en `core/config.py` / `.env-backend-example` y `CORSMiddleware` en `main.py`.
+  - Pruebas de preflight `OPTIONS` en `tests/test_health.py` (origen permitido vs. bloqueado).
+- [x] **Paginación en `GET /movimientos`:**
+  - Query params `limit` (`1..100`, default `50`) y `offset` (`>= 0`, default `0`) con pruebas en `tests/test_movimientos.py`.
+- [x] **Resumen financiero (`GET /resumen`):**
+  - `patrimonio_neto`, `total_ingresos`, `total_gastos`, `flujo_neto` y `cantidad_cuentas`, excluyendo traspasos internos del flujo y con filtros por mes (`anio` + `mes`) o rango (`fecha_desde` + `fecha_hasta`).
+  - Pruebas completas en `tests/test_resumen.py` (incluyendo año bisiesto y validaciones `422`).
 
 ---
 

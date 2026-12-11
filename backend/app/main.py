@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routers import auth, cuentas, health, movimientos, usuarios
+from app.routers import auth, cuentas, health, movimientos, resumen, usuarios
 
 app = FastAPI(
     title="Finanzas Personales API",
@@ -23,3 +23,4 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(cuentas.router)
 app.include_router(movimientos.router)
+app.include_router(resumen.router)

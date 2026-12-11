@@ -182,7 +182,7 @@ def crear_traspaso(
     """
     if datos.cuenta_origen_id == datos.cuenta_destino_id:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="La cuenta origen y la cuenta destino deben ser distintas.",
         )
 
