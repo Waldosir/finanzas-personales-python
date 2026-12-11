@@ -114,6 +114,8 @@ def listar_movimientos(
     tipo: TipoMovimientoNombre | None = None,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
+    limit: int = 50,
+    offset: int = 0,
 ) -> list[MovimientoResponse]:
     """Lista y filtra los movimientos activos pertenecientes a cuentas activas del usuario."""
     consulta = (
@@ -138,6 +140,8 @@ def listar_movimientos(
 
     filas = db.execute(
         consulta.order_by(Movimiento.fecha.desc(), Movimiento.id.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
 
     return [_construir_respuesta(mov, tipo_mov) for mov, tipo_mov in filas]

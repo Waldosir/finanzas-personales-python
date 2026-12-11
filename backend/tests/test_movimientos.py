@@ -345,6 +345,58 @@ def test_listar_y_filtrar_movimientos_solo_activos_propios(client: TestClient) -
     assert ajena.json() == []
 
 
+def test_listar_movimientos_con_paginacion_limit_y_offset(client: TestClient) -> None:
+    """GET /movimientos pagina resultados en bloques usando limit y offset."""
+    headers = _obtener_headers_autenticados(client)
+    cuenta = _crear_cuenta(client, headers, "Historial")
+
+    creados = []
+    for dia in range(1, 6):
+        mov = client.post(
+            "/movimientos",
+            json={
+                "cuenta_id": cuenta["id"],
+                "tipo": "gasto",
+                "nombre": f"Compra día {dia}",
+                "monto": f"{dia * 10}.00",
+                "fecha": f"2026-03-0{dia}",
+            },
+            headers=headers,
+        ).json()
+        creados.append(mov["id"])
+
+    # Orden esperado del más reciente al más antiguo: [m5, m4, m3, m2, m1]
+    esperado = list(reversed(creados))
+
+    pagina_1 = client.get("/movimientos?limit=2&offset=0", headers=headers)
+    assert pagina_1.status_code == 200
+    assert [m["id"] for m in pagina_1.json()] == esperado[0:2]
+
+    pagina_2 = client.get("/movimientos?limit=2&offset=2", headers=headers)
+    assert pagina_2.status_code == 200
+    assert [m["id"] for m in pagina_2.json()] == esperado[2:4]
+
+    pagina_3 = client.get("/movimientos?limit=2&offset=4", headers=headers)
+    assert pagina_3.status_code == 200
+    assert [m["id"] for m in pagina_3.json()] == esperado[4:5]
+
+    fuera_de_rango = client.get("/movimientos?limit=2&offset=10", headers=headers)
+    assert fuera_de_rango.status_code == 200
+    assert fuera_de_rango.json() == []
+
+
+def test_listar_movimientos_rechaza_parametros_de_paginacion_invalidos(
+    client: TestClient,
+) -> None:
+    """Rechaza limit fuera de [1, 100] u offset negativo (422)."""
+    headers = _obtener_headers_autenticados(client)
+
+    assert client.get("/movimientos?limit=0", headers=headers).status_code == 422
+    assert client.get("/movimientos?limit=-5", headers=headers).status_code == 422
+    assert client.get("/movimientos?limit=101", headers=headers).status_code == 422
+    assert client.get("/movimientos?offset=-1", headers=headers).status_code == 422
+
+
 def test_obtener_detalle_y_aislamiento_entre_usuarios_en_movimientos(
     client: TestClient,
 ) -> None:

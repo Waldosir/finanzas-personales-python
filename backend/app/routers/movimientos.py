@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -56,6 +56,8 @@ def listar_movimientos(
     tipo: TipoMovimientoFiltro | None = None,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     usuario_actual: Usuario = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[MovimientoResponse]:
@@ -67,6 +69,8 @@ def listar_movimientos(
         tipo=tipo,
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
+        limit=limit,
+        offset=offset,
     )
 
 
