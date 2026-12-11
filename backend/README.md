@@ -113,7 +113,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
 ---
 
 ### Módulo 5: Traspasos entre Cuentas Propias *(Test → Desarrollo / TDD)*
-- [ ] **Tests primero (`tests/test_traspasos.py`):**
+- [x] **Tests primero (`tests/test_traspasos.py`):**
   - Realizar un traspaso (`POST /movimientos/traspaso`) desde `cuenta_origen_id` hacia `cuenta_destino_id` por un monto dado.
   - Comprobar que se crean atómicamente dos movimientos en la misma transacción:
     - Uno con tipo `salida_cuenta` (`signo = -1`) en la cuenta origen.
@@ -121,7 +121,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
   - Verificar que el saldo de la cuenta origen disminuye y el de la cuenta destino aumenta en la misma proporción.
   - Rechazar traspaso si `cuenta_origen_id == cuenta_destino_id`.
   - Rechazar traspaso si alguna de las dos cuentas está eliminada o no pertenece al usuario autenticado.
-- [ ] **Desarrollo:**
+- [x] **Desarrollo:**
   - Implementar servicio transaccional de traspasos y endpoint en `/movimientos/traspaso`.
 
 ---
