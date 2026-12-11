@@ -1,4 +1,5 @@
 from datetime import datetime
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -18,6 +19,15 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.movimiento import Movimiento
+
+
+class TipoMovimientoNombre(StrEnum):
+    """Nombres base del catálogo 'tipo_movimiento' definidos en database/init.sql."""
+
+    INGRESO = "ingreso"
+    GASTO = "gasto"
+    ENTRADA_CUENTA = "entrada_cuenta"
+    SALIDA_CUENTA = "salida_cuenta"
 
 
 class TipoMovimiento(Base):

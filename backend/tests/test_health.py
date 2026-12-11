@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Cuenta, Movimiento, TipoMovimiento, Usuario
+from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre, Usuario
 
 
 def test_health_endpoint(client: TestClient) -> None:
@@ -13,17 +13,17 @@ def test_health_endpoint(client: TestClient) -> None:
 
 
 def test_catalogo_tipo_movimiento_semilla(db_session: Session) -> None:
-    """Verifica que el catálogo tipo_movimiento de init.sql tenga los 4 tipos base."""
+    """Verifica que el catálogo tipo_movimiento de init.sql coincida con TipoMovimientoNombre."""
     tipos = db_session.scalars(
         select(TipoMovimiento).where(TipoMovimiento.esta_eliminado.is_(False))
     ).all()
 
     mapa_tipos = {t.nombre: t.signo for t in tipos}
     assert mapa_tipos == {
-        "ingreso": 1,
-        "gasto": -1,
-        "entrada_cuenta": 1,
-        "salida_cuenta": -1,
+        TipoMovimientoNombre.INGRESO: 1,
+        TipoMovimientoNombre.GASTO: -1,
+        TipoMovimientoNombre.ENTRADA_CUENTA: 1,
+        TipoMovimientoNombre.SALIDA_CUENTA: -1,
     }
 
 

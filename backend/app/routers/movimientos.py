@@ -10,6 +10,8 @@ from app.schemas.movimiento import (
     MovimientoCreate,
     MovimientoResponse,
     TipoMovimientoFiltro,
+    TraspasoCreate,
+    TraspasoResponse,
 )
 from app.services import movimiento_service
 
@@ -28,6 +30,20 @@ def crear_movimiento(
 ) -> MovimientoResponse:
     """Registra un ingreso o gasto sobre una cuenta propia activa."""
     return movimiento_service.crear_movimiento(db, usuario_actual.id, datos)
+
+
+@router.post(
+    "/traspaso",
+    response_model=TraspasoResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_traspaso(
+    datos: TraspasoCreate,
+    usuario_actual: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> TraspasoResponse:
+    """Realiza un traspaso atómico entre dos cuentas activas del usuario autenticado."""
+    return movimiento_service.crear_traspaso(db, usuario_actual.id, datos)
 
 
 @router.get(

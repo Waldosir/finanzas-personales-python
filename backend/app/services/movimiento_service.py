@@ -5,8 +5,13 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Cuenta, Movimiento, TipoMovimiento
-from app.schemas.movimiento import MovimientoCreate, MovimientoResponse
+from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre
+from app.schemas.movimiento import (
+    MovimientoCreate,
+    MovimientoResponse,
+    TraspasoCreate,
+    TraspasoResponse,
+)
 from app.services.cuenta_service import obtener_cuenta_activa_propia
 
 DOS_DECIMALES = Decimal("0.01")
@@ -37,7 +42,7 @@ def _construir_respuesta(
 
 def obtener_tipo_movimiento_por_nombre(
     db: Session,
-    nombre: str,
+    nombre: TipoMovimientoNombre | str,
 ) -> TipoMovimiento:
     """Obtiene un tipo de movimiento activo del catálogo por su nombre."""
     tipo_mov = db.scalar(
@@ -106,7 +111,7 @@ def listar_movimientos(
     db: Session,
     usuario_id: int,
     cuenta_id: int | None = None,
-    tipo: str | None = None,
+    tipo: TipoMovimientoNombre | None = None,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
 ) -> list[MovimientoResponse]:
@@ -159,3 +164,63 @@ def eliminar_movimiento_logico(
     movimiento, _ = obtener_movimiento_activo_propio(db, usuario_id, movimiento_id)
     movimiento.esta_eliminado = True
     db.commit()
+
+
+def crear_traspaso(
+    db: Session,
+    usuario_id: int,
+    datos: TraspasoCreate,
+) -> TraspasoResponse:
+    """
+    Realiza un traspaso atómico entre dos cuentas activas del mismo usuario,
+    creando en la misma transacción una salida_cuenta (-1) en origen y una
+    entrada_cuenta (+1) en destino.
+    """
+    if datos.cuenta_origen_id == datos.cuenta_destino_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="La cuenta origen y la cuenta destino deben ser distintas.",
+        )
+
+    cuenta_origen = obtener_cuenta_activa_propia(db, usuario_id, datos.cuenta_origen_id)
+    cuenta_destino = obtener_cuenta_activa_propia(
+        db, usuario_id, datos.cuenta_destino_id
+    )
+
+    tipo_salida = obtener_tipo_movimiento_por_nombre(
+        db, TipoMovimientoNombre.SALIDA_CUENTA
+    )
+    tipo_entrada = obtener_tipo_movimiento_por_nombre(
+        db, TipoMovimientoNombre.ENTRADA_CUENTA
+    )
+    monto = _formatear_monto(datos.monto)
+
+    mov_salida = Movimiento(
+        cuenta_id=cuenta_origen.id,
+        tipo_movimiento_id=tipo_salida.id,
+        nombre=datos.nombre,
+        monto=monto,
+        fecha=datos.fecha,
+    )
+    mov_entrada = Movimiento(
+        cuenta_id=cuenta_destino.id,
+        tipo_movimiento_id=tipo_entrada.id,
+        nombre=datos.nombre,
+        monto=monto,
+        fecha=datos.fecha,
+    )
+
+    db.add_all([mov_salida, mov_entrada])
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(mov_salida)
+    db.refresh(mov_entrada)
+
+    return TraspasoResponse(
+        movimiento_salida=_construir_respuesta(mov_salida, tipo_salida),
+        movimiento_entrada=_construir_respuesta(mov_entrada, tipo_entrada),
+    )
