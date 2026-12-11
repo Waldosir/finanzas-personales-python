@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.routers import auth, cuentas, health, usuarios
+from app.routers import auth, cuentas, health, movimientos, usuarios
 
 app = FastAPI(
     title="Finanzas Personales API",
@@ -12,3 +12,4 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(cuentas.router)
+app.include_router(movimientos.router)
