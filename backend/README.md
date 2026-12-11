@@ -97,7 +97,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
 ---
 
 ### Módulo 4: Movimientos (Ingresos y Gastos) + Reglas de Integridad *(Test → Desarrollo / TDD)*
-- [ ] **Tests primero (`tests/test_movimientos.py`):**
+- [x] **Tests primero (`tests/test_movimientos.py`):**
   - Registrar un `ingreso` y un `gasto` sobre una cuenta propia y verificar que el `saldo_actual` de la cuenta refleja la suma algebraica exacta.
   - Rechazar movimientos con `monto <= 0` (`422 Unprocessable Entity`).
   - Rechazar movimientos sobre cuentas eliminadas o que pertenezcan a otro usuario.
@@ -107,7 +107,7 @@ Cada módulo se completa y verifica con sus tests en verde antes de hacer commit
     - Intentar borrar una cuenta con `saldo_actual != 0` → el trigger `trg_soft_delete_cuenta` lo impide y la API responde con error claro (`400` / `409`).
     - Borrar una cuenta cuyo saldo regresó a `0.00` (ej. ingreso de `100` y gasto de `100`) → comprobar que la cuenta y sus movimientos quedan con `esta_eliminado = TRUE`.
     - Borrar un usuario que tiene cuentas con `saldo_actual != 0` → comprobar que el trigger `trg_soft_delete_usuario` marca como eliminados al usuario, sus cuentas y todos sus movimientos en cascada.
-- [ ] **Desarrollo:**
+- [x] **Desarrollo:**
   - Implementar esquemas, servicio de movimientos, manejo de excepciones de triggers SQL y router `/movimientos`.
 
 ---
