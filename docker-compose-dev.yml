@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:19.0-alpine3.24
-    container_name: app_db
+    container_name: finanzas-personales_db
     restart: unless-stopped
     env_file:
       - .env-db
@@ -41,6 +41,51 @@ services:
         condition: service_healthy
       pgadmin_perms:
         condition: service_completed_successfully
+    networks:
+      - app_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: finanzas-personales_backend
+    restart: unless-stopped
+    env_file:
+      - .env-backend
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+        "--reload",
+        "--reload-dir",
+        "/app/app",
+      ]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     networks:
       - app_net
 

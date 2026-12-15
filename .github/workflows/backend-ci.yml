@@ -1,0 +1,73 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, backend]
+    paths:
+      - "backend/**"
+      - "database/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main, backend]
+    paths:
+      - "backend/**"
+      - "database/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  backend-tests:
+    name: Pytest + PostgreSQL
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:19.0-alpine3.24
+        env:
+          POSTGRES_DB: app_finanzas_test
+          POSTGRES_USER: postgres_ci
+          POSTGRES_PASSWORD: postgres_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres_ci -d app_finanzas_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Inicializar esquema y triggers de PostgreSQL (database/init.sql)
+        env:
+          PGPASSWORD: postgres_ci_password
+        run: |
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y postgresql-client
+          fi
+          psql -h localhost -p 5432 -U postgres_ci -d app_finanzas_test -v ON_ERROR_STOP=1 -f database/init.sql
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Instalar dependencias de Python (uv sync)
+        working-directory: backend
+        run: uv sync --frozen
+
+      - name: Ejecutar suite de pruebas (pytest)
+        working-directory: backend
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: app_finanzas_test
+          POSTGRES_USER: postgres_ci
+          POSTGRES_PASSWORD: postgres_ci_password
+          JWT_SECRET_KEY: ci-test-secret-key-finanzas-personales-2026
+          JWT_ALGORITHM: HS256
+          JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 60
+          CORS_ORIGINS: http://localhost:5173
+        run: uv run pytest -v
