@@ -94,9 +94,9 @@ frontend/
 - [x] Crear `AppLayout` responsivo (sidebar en escritorio, menú móvil, botón Claro/Oscuro) y esqueleto de las 6 rutas.
 
 ### Módulo 2: Autenticación y Perfil
-- [ ] Implementar `AuthContext` (`token`, `usuario`, `login`, `register`, `logout`, verificación inicial con `GET /usuarios/me`).
-- [ ] Implementar `ProtectedRoute` y `PublicRoute`.
-- [ ] Construir `LoginPage`, `RegisterPage` y `PerfilPage` (con confirmación para `DELETE /usuarios/me`).
+- [x] Implementar `AuthContext` (`token`, `usuario`, `login`, `register`, `logout`, verificación inicial con `GET /usuarios/me`).
+- [x] Implementar `ProtectedRoute` y `PublicRoute`.
+- [x] Construir `LoginPage`, `RegisterPage` y `PerfilPage` (con confirmación para `DELETE /usuarios/me`).
 
 ### Módulo 3: Dashboard y Resumen Financiero (`/`)
 - [ ] Conectar `GET /resumen` con selector de **Mes/Año** y opción **Histórico completo**.

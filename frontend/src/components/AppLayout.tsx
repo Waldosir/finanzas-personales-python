@@ -1,13 +1,15 @@
 import {
   ArrowLeftRight,
   LayoutDashboard,
+  LogOut,
   Menu,
   User,
   Wallet,
   X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { ThemeToggle } from './ThemeToggle'
 
 const navItems = [
@@ -19,6 +21,14 @@ const navItems = [
 
 export function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { usuario, logout } = useAuth()
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    logout()
+    setMobileMenuOpen(false)
+    navigate('/login', { replace: true })
+  }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     [
@@ -48,8 +58,32 @@ export function AppLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-          <ThemeToggle />
+        <div className="space-y-3 border-t border-slate-200 p-4 dark:border-slate-800">
+          {usuario && (
+            <div className="flex items-center gap-2.5 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-xs font-bold text-emerald-700 uppercase dark:bg-emerald-950 dark:text-emerald-300">
+                {usuario.nombre_usuario.slice(0, 2)}
+              </div>
+              <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                {usuario.nombre_usuario}
+              </span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <ThemeToggle />
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-600 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -92,6 +126,20 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
+
+          <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-slate-800">
+            <span className="truncate text-sm font-medium text-slate-600 dark:text-slate-300">
+              {usuario?.nombre_usuario}
+            </span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/60"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Salir</span>
+            </button>
+          </div>
         </div>
       )}
 
