@@ -99,12 +99,12 @@ frontend/
 - [x] Construir `LoginPage`, `RegisterPage` y `PerfilPage` (con confirmación para `DELETE /usuarios/me`).
 
 ### Módulo 3: Dashboard y Resumen Financiero (`/`)
-- [ ] Conectar `GET /resumen` con selector de **Mes/Año** y opción **Histórico completo**.
-- [ ] Mostrar 4 tarjetas KPI (Patrimonio Neto, Ingresos, Gastos, Flujo Neto).
-- [ ] Agregar **2 gráficas circulares (donas)**:
+- [x] Conectar `GET /resumen` con selector de **Mes/Año** y opción **Histórico completo**.
+- [x] Mostrar 4 tarjetas KPI (Patrimonio Neto, Ingresos, Gastos, Flujo Neto).
+- [x] Agregar **2 gráficas circulares (donas)**:
   - **Gastos por cuenta** en el periodo seleccionado.
   - **Ahorros / saldos positivos por cuenta** (`saldo_actual > 0`), mostrando aparte las cuentas con deuda (`saldo_actual < 0`) si existen.
-- [ ] Mostrar resumen rápido de últimos movimientos.
+- [x] Mostrar resumen rápido de últimos movimientos.
 
 ### Módulo 4: Gestión de Cuentas (`/cuentas`)
 - [ ] Listado de cuentas activas con formato monetario (destacando saldos negativos/deudas).
