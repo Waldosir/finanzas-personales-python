@@ -1,5 +1,5 @@
 import { AlertCircle, Eye, EyeOff, Loader2, Wallet } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { registrarUsuario } from '../api/auth'
 import { ApiError } from '../api/client'
@@ -15,7 +15,7 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
 

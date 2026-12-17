@@ -10,7 +10,7 @@ import {
   Trash2,
   Wallet,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import {
@@ -115,7 +115,7 @@ export function CuentasPage() {
     setErrorForm(null)
   }
 
-  const handleGuardarCuenta = async (event: FormEvent<HTMLFormElement>) => {
+  const handleGuardarCuenta = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     setErrorForm(null)
 

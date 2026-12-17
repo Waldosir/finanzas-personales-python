@@ -113,10 +113,10 @@ frontend/
 - [x] Acceso directo desde cada cuenta hacia `/movimientos?cuenta_id={id}`.
 
 ### Módulo 5: Movimientos y Traspasos (`/movimientos`)
-- [ ] Formulario/modal para registrar **Ingreso** o **Gasto** (`POST /movimientos`).
-- [ ] Formulario/modal para registrar **Traspaso entre cuentas** (`POST /movimientos/traspaso`).
-- [ ] Filtros combinables (`cuenta_id`, `tipo`, `fecha_desde`, `fecha_hasta`) sincronizados con la URL.
-- [ ] Paginación (`limit`/`offset`) y borrado lógico con confirmación.
+- [x] Formulario/modal para registrar **Ingreso** o **Gasto** (`POST /movimientos`).
+- [x] Formulario/modal para registrar **Traspaso entre cuentas** (`POST /movimientos/traspaso`).
+- [x] Filtros combinables (`cuenta_id`, `tipo`, `fecha_desde`, `fecha_hasta`) sincronizados con la URL.
+- [x] Paginación (`limit`/`offset`) y borrado lógico con confirmación.
 
 ### Módulo 6: Pulido, Docker y GitHub Actions CI
 - [ ] Crear `frontend/Dockerfile` y servicio `frontend` en `docker-compose-dev.yml`.
