@@ -107,10 +107,10 @@ frontend/
 - [x] Mostrar resumen rápido de últimos movimientos.
 
 ### Módulo 4: Gestión de Cuentas (`/cuentas`)
-- [ ] Listado de cuentas activas con formato monetario (destacando saldos negativos/deudas).
-- [ ] Modales/formularios para crear y renombrar cuentas (mostrando error claro en `409` duplicado).
-- [ ] Borrado lógico con confirmación y manejo de error `409` si el saldo no es `0.00`.
-- [ ] Acceso directo desde cada cuenta hacia `/movimientos?cuenta_id={id}`.
+- [x] Listado de cuentas activas con formato monetario (destacando saldos negativos/deudas).
+- [x] Modales/formularios para crear y renombrar cuentas (mostrando error claro en `409` duplicado).
+- [x] Borrado lógico con confirmación y manejo de error `409` si el saldo no es `0.00`.
+- [x] Acceso directo desde cada cuenta hacia `/movimientos?cuenta_id={id}`.
 
 ### Módulo 5: Movimientos y Traspasos (`/movimientos`)
 - [ ] Formulario/modal para registrar **Ingreso** o **Gasto** (`POST /movimientos`).
