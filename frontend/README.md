@@ -119,5 +119,5 @@ frontend/
 - [x] Paginación (`limit`/`offset`) y borrado lógico con confirmación.
 
 ### Módulo 6: Pulido, Docker y GitHub Actions CI
-- [ ] Crear `frontend/Dockerfile` y servicio `frontend` en `docker-compose-dev.yml`.
-- [ ] Crear `.github/workflows/frontend-ci.yml` (`npm run lint` + `npm run build`).
+- [x] Crear `frontend/Dockerfile` y servicio `frontend` en `docker-compose-dev.yml`.
+- [x] Crear `.github/workflows/frontend-ci.yml` (`npm run lint` + `npm run build`).
