@@ -58,11 +58,15 @@ flowchart TD
 
 ---
 
-## Estructura del Proyecto (`frontend/src/`)
+## Estructura del Proyecto (`frontend/`)
 
 ```text
 frontend/
+├── .dockerignore             # Exclusiones para el contexto de build de Docker
 ├── .env.example              # Variable VITE_API_URL de ejemplo
+├── .oxlintrc.json            # Configuración del linter Oxlint
+├── Dockerfile                # Imagen multi-etapa (dev con Vite, build, prod con Nginx)
+├── nginx.conf                # Configuración SPA y caché de assets para producción
 ├── index.html
 ├── package.json
 ├── vite.config.ts
@@ -78,8 +82,50 @@ frontend/
     │   └── resumen.ts
     ├── types/                # Interfaces TypeScript sincronizadas con los schemas del backend
     ├── context/              # AuthContext (sesión/JWT) y ThemeContext (claro/oscuro)
-    ├── components/           # Layout, ProtectedRoute, modales, botones, formato de moneda
+    ├── hooks/                # Hooks personalizados (useAuth, useTheme)
+    ├── utils/                # Utilidades de formato de moneda y fechas (format.ts)
+    ├── components/           # AppLayout, RouteGuards, DonutChart, Modal, MovimientoFormModal, TraspasoFormModal, ThemeToggle
     └── pages/                # LoginPage, RegisterPage, DashboardPage, CuentasPage, MovimientosPage, PerfilPage
+```
+
+---
+
+## Cómo ejecutar
+
+### 1. Desarrollo local (Node.js 22+)
+
+```bash
+cd frontend
+cp .env.example .env
+npm ci
+npm run dev
+```
+
+La aplicación quedará disponible en `http://localhost:5173` (requiere el backend corriendo en `VITE_API_URL`, por defecto `http://localhost:8000`).
+
+### 2. Desarrollo con Docker Compose (stack completo)
+
+Desde la raíz del repositorio:
+
+```bash
+docker compose -f docker-compose-dev.yml up --build
+```
+
+Levanta PostgreSQL, pgAdmin, el backend FastAPI y el frontend con *hot reload* en `http://localhost:5173`.
+
+### 3. Imagen de producción (Nginx)
+
+```bash
+docker build -t finanzas-frontend --build-arg VITE_API_URL=http://localhost:8000 ./frontend
+docker run --rm -p 8080:80 finanzas-frontend
+```
+
+### 4. Verificación (mismos pasos que el CI)
+
+```bash
+cd frontend
+npm run lint   # Oxlint
+npm run build  # TypeScript (tsc -b) + Vite build
 ```
 
 ---

@@ -8,13 +8,14 @@ import {
   ChevronRight,
   CreditCard,
   Loader2,
+  Plus,
   Scale,
   TrendingDown,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { listarCuentas } from '../api/cuentas'
 import { listarMovimientos } from '../api/movimientos'
@@ -114,6 +115,7 @@ async function obtenerTodosLosGastos(filtros: {
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const [anioActual] = useState<number>(() => new Date().getFullYear())
   const [modo, setModo] = useState<ModoPeriodo>('mensual')
   const [anio, setAnio] = useState<number>(() => new Date().getFullYear())
@@ -246,7 +248,7 @@ export function DashboardPage() {
 
   return (
     <section className="space-y-6">
-      {/* Encabezado y selector de periodo */}
+      {/* Encabezado y accesos rápidos */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
@@ -259,6 +261,40 @@ export function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={cuentas.length < 2}
+            onClick={() => navigate('/movimientos?accion=traspaso')}
+            title={
+              cuentas.length < 2
+                ? 'Necesitas al menos 2 cuentas activas para hacer un traspaso'
+                : 'Transferir dinero entre dos cuentas propias'
+            }
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-950"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+            <span>Traspaso</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={cuentas.length === 0}
+            onClick={() => navigate('/movimientos?accion=movimiento')}
+            title={
+              cuentas.length === 0
+                ? 'Crea primero una cuenta para registrar movimientos'
+                : 'Registrar nuevo ingreso o gasto'
+            }
+            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Movimiento</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Selector de periodo */}
+      <div className="flex flex-wrap items-center gap-2">
           {/* Toggle Mensual / Histórico */}
           <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
             <button
@@ -332,7 +368,6 @@ export function DashboardPage() {
               </button>
             </div>
           )}
-        </div>
       </div>
 
       {/* Estado de error */}
@@ -554,7 +589,7 @@ export function DashboardPage() {
                   Todavía no hay movimientos registrados
                 </p>
                 <Link
-                  to="/movimientos"
+                  to="/movimientos?accion=movimiento"
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
                 >
                   <span>Registrar primer movimiento</span>

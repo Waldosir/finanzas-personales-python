@@ -65,6 +65,8 @@ export function MovimientosPage() {
   const pagina =
     paginaParam && /^\d+$/.test(paginaParam) ? Math.max(1, Number(paginaParam)) : 1
 
+  const accionParam = searchParams.get('accion')
+
   const [cuentas, setCuentas] = useState<CuentaResponse[]>([])
   const [movimientos, setMovimientos] = useState<MovimientoResponse[]>([])
   const [haySiguiente, setHaySiguiente] = useState(false)
@@ -73,12 +75,36 @@ export function MovimientosPage() {
   const [recargaId, setRecargaId] = useState(0)
 
   // Modales
-  const [modalMovimientoAbierto, setModalMovimientoAbierto] = useState(false)
-  const [modalTraspasoAbierto, setModalTraspasoAbierto] = useState(false)
+  const [modalMovimientoManual, setModalMovimientoManual] = useState(false)
+  const [modalTraspasoManual, setModalTraspasoManual] = useState(false)
   const [movimientoEliminando, setMovimientoEliminando] =
     useState<MovimientoResponse | null>(null)
   const [eliminando, setEliminando] = useState(false)
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null)
+
+  const modalMovimientoAbierto =
+    modalMovimientoManual ||
+    (!cargando && accionParam === 'movimiento' && cuentas.length > 0)
+  const modalTraspasoAbierto =
+    modalTraspasoManual ||
+    (!cargando && accionParam === 'traspaso' && cuentas.length >= 2)
+
+  const limpiarAccionUrl = () => {
+    if (!searchParams.has('accion')) return
+    const next = new URLSearchParams(searchParams)
+    next.delete('accion')
+    setSearchParams(next, { replace: true })
+  }
+
+  const cerrarModalMovimiento = () => {
+    setModalMovimientoManual(false)
+    limpiarAccionUrl()
+  }
+
+  const cerrarModalTraspaso = () => {
+    setModalTraspasoManual(false)
+    limpiarAccionUrl()
+  }
 
   useEffect(() => {
     let cancelado = false
@@ -204,7 +230,7 @@ export function MovimientosPage() {
           <button
             type="button"
             disabled={cuentas.length < 2}
-            onClick={() => setModalTraspasoAbierto(true)}
+            onClick={() => setModalTraspasoManual(true)}
             title={
               cuentas.length < 2
                 ? 'Necesitas al menos 2 cuentas activas para hacer un traspaso'
@@ -219,7 +245,7 @@ export function MovimientosPage() {
           <button
             type="button"
             disabled={cuentas.length === 0}
-            onClick={() => setModalMovimientoAbierto(true)}
+            onClick={() => setModalMovimientoManual(true)}
             title={
               cuentas.length === 0
                 ? 'Crea primero una cuenta para registrar movimientos'
@@ -396,7 +422,7 @@ export function MovimientosPage() {
           ) : (
             <button
               type="button"
-              onClick={() => setModalMovimientoAbierto(true)}
+              onClick={() => setModalMovimientoManual(true)}
               className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400"
             >
               <Plus className="h-4 w-4" />
@@ -550,7 +576,7 @@ export function MovimientosPage() {
         open={modalMovimientoAbierto}
         cuentas={cuentas}
         cuentaInicialId={cuentaIdFiltro}
-        onClose={() => setModalMovimientoAbierto(false)}
+        onClose={cerrarModalMovimiento}
         onCreated={recargar}
       />
 
@@ -558,7 +584,7 @@ export function MovimientosPage() {
       <TraspasoFormModal
         open={modalTraspasoAbierto}
         cuentas={cuentas}
-        onClose={() => setModalTraspasoAbierto(false)}
+        onClose={cerrarModalTraspaso}
         onCreated={recargar}
       />
 
