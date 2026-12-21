@@ -1,3 +1,5 @@
+name: finanzas-personales-dev
+
 services:
   db:
     image: postgres:19.0-alpine3.24
@@ -45,6 +47,7 @@ services:
       - app_net
 
   backend:
+    image: finanzas-personales-backend:dev
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -91,6 +94,7 @@ services:
       - app_net
 
   frontend:
+    image: finanzas-personales-frontend:dev
     build:
       context: ./frontend
       dockerfile: Dockerfile
