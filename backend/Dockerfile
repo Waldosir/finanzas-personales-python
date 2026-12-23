@@ -1,6 +1,6 @@
-FROM python:3.13-slim
+# Etapa base común con Python 3.13 y uv
+FROM python:3.13-slim AS base
 
-# Binario oficial de uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
 # Entorno virtual fuera de /app para que el bind-mount ./backend:/app en desarrollo
@@ -14,13 +14,29 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Instalar dependencias primero para aprovechar la caché de capas de Docker
 COPY pyproject.toml uv.lock ./
+
+# Etapa 1: Desarrollo (incluye dependencias dev como pytest/httpx)
+FROM base AS dev
+
 RUN uv sync --frozen --no-install-project
 
-# Copiar el código fuente
 COPY . .
 
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Etapa 2: Producción (solo dependencias de runtime, sin tests y usuario no-root)
+FROM base AS prod
+
+RUN uv sync --frozen --no-install-project --no-dev \
+    && useradd --create-home --shell /bin/bash appuser
+
+COPY --chown=appuser:appuser app ./app
+
+USER appuser
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
