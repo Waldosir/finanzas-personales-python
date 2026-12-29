@@ -2,13 +2,13 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, backend]
+    branches: [main, backend, feat/prestamos]
     paths:
       - "backend/**"
       - "database/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
-    branches: [main, backend]
+    branches: [main, backend, feat/prestamos]
     paths:
       - "backend/**"
       - "database/**"
@@ -57,6 +57,22 @@ jobs:
       - name: Instalar dependencias de Python (uv sync)
         working-directory: backend
         run: uv sync --frozen
+
+      - name: Aplicar migraciones de Alembic sobre el esquema base
+        working-directory: backend
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: app_finanzas_test
+          POSTGRES_USER: postgres_ci
+          POSTGRES_PASSWORD: postgres_ci_password
+          JWT_SECRET_KEY: ci-test-secret-key-finanzas-personales-2026
+          JWT_ALGORITHM: HS256
+          JWT_ACCESS_TOKEN_EXPIRE_MINUTES: 60
+          CORS_ORIGINS: http://localhost:5173
+        run: |
+          uv run alembic stamp 001_esquema_inicial
+          uv run alembic upgrade head
 
       - name: Ejecutar suite de pruebas (pytest)
         working-directory: backend
