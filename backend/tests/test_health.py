@@ -3,7 +3,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre, Usuario
+from app.models import (
+    AbonoPrestamo,
+    Cuenta,
+    Movimiento,
+    Persona,
+    Prestamo,
+    TipoMovimiento,
+    TipoMovimientoNombre,
+    Usuario,
+)
 
 
 def test_health_endpoint(client: TestClient) -> None:
@@ -14,7 +23,7 @@ def test_health_endpoint(client: TestClient) -> None:
 
 
 def test_catalogo_tipo_movimiento_semilla(db_session: Session) -> None:
-    """Verifica que el catálogo tipo_movimiento de init.sql coincida con TipoMovimientoNombre."""
+    """Verifica que el catálogo tipo_movimiento en PostgreSQL coincida con TipoMovimientoNombre."""
     tipos = db_session.scalars(
         select(TipoMovimiento).where(TipoMovimiento.esta_eliminado.is_(False))
     ).all()
@@ -25,15 +34,20 @@ def test_catalogo_tipo_movimiento_semilla(db_session: Session) -> None:
         TipoMovimientoNombre.GASTO: -1,
         TipoMovimientoNombre.ENTRADA_CUENTA: 1,
         TipoMovimientoNombre.SALIDA_CUENTA: -1,
+        TipoMovimientoNombre.PRESTAMO_OTORGADO: -1,
+        TipoMovimientoNombre.PAGO_PRESTAMO: 1,
     }
 
 
 def test_modelos_orm_registrados() -> None:
-    """Verifica que los 4 modelos ORM mapeen los nombres de tabla de init.sql."""
+    """Verifica que los 7 modelos ORM mapeen sus nombres de tabla en PostgreSQL."""
     assert Usuario.__tablename__ == "usuario"
     assert Cuenta.__tablename__ == "cuenta"
     assert TipoMovimiento.__tablename__ == "tipo_movimiento"
     assert Movimiento.__tablename__ == "movimiento"
+    assert Persona.__tablename__ == "persona"
+    assert Prestamo.__tablename__ == "prestamo"
+    assert AbonoPrestamo.__tablename__ == "abono_prestamo"
 
 
 def test_cors_permite_origen_configurado(client: TestClient) -> None:

@@ -20,7 +20,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 if TYPE_CHECKING:
+    from app.models.abono_prestamo import AbonoPrestamo
     from app.models.cuenta import Cuenta
+    from app.models.prestamo import Prestamo
     from app.models.tipo_movimiento import TipoMovimiento
 
 
@@ -80,4 +82,13 @@ class Movimiento(Base):
     tipo_movimiento: Mapped["TipoMovimiento"] = relationship(
         "TipoMovimiento",
         back_populates="movimientos",
+    )
+    prestamo: Mapped["Prestamo | None"] = relationship(
+        "Prestamo",
+        back_populates="movimiento",
+        uselist=False,
+    )
+    abonos_prestamo: Mapped[list["AbonoPrestamo"]] = relationship(
+        "AbonoPrestamo",
+        back_populates="movimiento",
     )

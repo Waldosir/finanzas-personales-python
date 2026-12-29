@@ -22,12 +22,14 @@ if TYPE_CHECKING:
 
 
 class TipoMovimientoNombre(StrEnum):
-    """Nombres base del catálogo 'tipo_movimiento' definidos en database/init.sql."""
+    """Nombres base del catálogo 'tipo_movimiento'."""
 
     INGRESO = "ingreso"
     GASTO = "gasto"
     ENTRADA_CUENTA = "entrada_cuenta"
     SALIDA_CUENTA = "salida_cuenta"
+    PRESTAMO_OTORGADO = "prestamo_otorgado"
+    PAGO_PRESTAMO = "pago_prestamo"
 
 
 class TipoMovimiento(Base):
