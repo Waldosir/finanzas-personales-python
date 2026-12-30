@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatMoney } from '../utils/format'
 
 export interface DonutSlice {
@@ -14,6 +14,7 @@ interface DonutChartProps {
   emptyMessage: string
   palette?: string[]
   centerLabel?: string
+  headerAction?: ReactNode
 }
 
 const DEFAULT_PALETTE = [
@@ -66,6 +67,7 @@ export function DonutChart({
   emptyMessage,
   palette = DEFAULT_PALETTE,
   centerLabel = 'Total',
+  headerAction,
 }: DonutChartProps) {
   const [hoveredId, setHoveredId] = useState<string | number | null>(null)
 
@@ -86,9 +88,12 @@ export function DonutChart({
 
   return (
     <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-5">
-        <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
+        </div>
+        {headerAction && <div className="shrink-0">{headerAction}</div>}
       </div>
 
       {segments.length === 0 ? (

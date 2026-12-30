@@ -4,9 +4,11 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Banknote,
   ChevronLeft,
   ChevronRight,
   Filter,
+  HandCoins,
   Loader2,
   Plus,
   RotateCcw,
@@ -18,12 +20,15 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { listarCuentas } from '../api/cuentas'
 import { eliminarMovimiento, listarMovimientos } from '../api/movimientos'
+import { listarPersonas } from '../api/personas'
+import { ConvertirPrestamoModal } from '../components/ConvertirPrestamoModal'
 import { Modal } from '../components/Modal'
 import { MovimientoFormModal } from '../components/MovimientoFormModal'
 import { TraspasoFormModal } from '../components/TraspasoFormModal'
 import type {
   CuentaResponse,
   MovimientoResponse,
+  PersonaResponse,
   TipoMovimientoNombre,
 } from '../types/api'
 import { formatDate, formatMoney } from '../utils/format'
@@ -33,6 +38,8 @@ const PAGE_SIZE = 15
 const TIPOS_VALIDOS: TipoMovimientoNombre[] = [
   'ingreso',
   'gasto',
+  'prestamo_otorgado',
+  'pago_prestamo',
   'entrada_cuenta',
   'salida_cuenta',
 ]
@@ -40,6 +47,8 @@ const TIPOS_VALIDOS: TipoMovimientoNombre[] = [
 const TIPO_ETIQUETA: Record<TipoMovimientoNombre, string> = {
   ingreso: 'Ingreso',
   gasto: 'Gasto',
+  prestamo_otorgado: 'Préstamo otorgado',
+  pago_prestamo: 'Pago de préstamo',
   entrada_cuenta: 'Entrada traspaso',
   salida_cuenta: 'Salida traspaso',
 }
@@ -68,6 +77,7 @@ export function MovimientosPage() {
   const accionParam = searchParams.get('accion')
 
   const [cuentas, setCuentas] = useState<CuentaResponse[]>([])
+  const [personas, setPersonas] = useState<PersonaResponse[]>([])
   const [movimientos, setMovimientos] = useState<MovimientoResponse[]>([])
   const [haySiguiente, setHaySiguiente] = useState(false)
   const [cargando, setCargando] = useState(true)
@@ -77,6 +87,8 @@ export function MovimientosPage() {
   // Modales
   const [modalMovimientoManual, setModalMovimientoManual] = useState(false)
   const [modalTraspasoManual, setModalTraspasoManual] = useState(false)
+  const [movimientoConvirtiendo, setMovimientoConvirtiendo] =
+    useState<MovimientoResponse | null>(null)
   const [movimientoEliminando, setMovimientoEliminando] =
     useState<MovimientoResponse | null>(null)
   const [eliminando, setEliminando] = useState(false)
@@ -112,6 +124,7 @@ export function MovimientosPage() {
 
     Promise.all([
       listarCuentas(),
+      listarPersonas(),
       listarMovimientos({
         cuenta_id: cuentaIdFiltro,
         tipo: tipoFiltro,
@@ -121,9 +134,10 @@ export function MovimientosPage() {
         offset,
       }),
     ])
-      .then(([cuentasData, movsData]) => {
+      .then(([cuentasData, personasData, movsData]) => {
         if (cancelado) return
         setCuentas(cuentasData)
+        setPersonas(personasData)
         setHaySiguiente(movsData.length > PAGE_SIZE)
         setMovimientos(movsData.slice(0, PAGE_SIZE))
         setError(null)
@@ -449,6 +463,8 @@ export function MovimientosPage() {
                   const esPositivo = mov.signo === 1
                   const esTraspaso =
                     mov.tipo === 'entrada_cuenta' || mov.tipo === 'salida_cuenta'
+                  const esPrestamoOtorgado = mov.tipo === 'prestamo_otorgado'
+                  const esPagoPrestamo = mov.tipo === 'pago_prestamo'
 
                   return (
                     <tr
@@ -462,22 +478,47 @@ export function MovimientosPage() {
                               'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
                               esTraspaso
                                 ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400'
-                                : esPositivo
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
-                                  : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
+                                : esPrestamoOtorgado
+                                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
+                                  : esPagoPrestamo
+                                    ? 'bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-400'
+                                    : esPositivo
+                                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+                                      : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
                             ].join(' ')}
                           >
                             {esTraspaso ? (
                               <ArrowLeftRight className="h-4 w-4" />
+                            ) : esPrestamoOtorgado ? (
+                              <HandCoins className="h-4 w-4" />
+                            ) : esPagoPrestamo ? (
+                              <Banknote className="h-4 w-4" />
                             ) : esPositivo ? (
                               <ArrowDownLeft className="h-4 w-4" />
                             ) : (
                               <ArrowUpRight className="h-4 w-4" />
                             )}
                           </div>
-                          <span className="font-medium text-slate-900 dark:text-slate-100">
-                            {mov.nombre}
-                          </span>
+                          <div>
+                            <span className="font-medium text-slate-900 dark:text-slate-100">
+                              {mov.nombre}
+                            </span>
+                            {mov.persona_nombre && (
+                              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                {esPrestamoOtorgado
+                                  ? `A ${mov.persona_nombre}${
+                                      mov.prestamo_estado
+                                        ? ` · ${
+                                            mov.prestamo_estado === 'saldado'
+                                              ? 'Saldado'
+                                              : 'Pendiente'
+                                          }`
+                                        : ''
+                                    }`
+                                  : `De ${mov.persona_nombre}`}
+                              </p>
+                            )}
+                          </div>
                         </div>
                       </td>
 
@@ -491,9 +532,13 @@ export function MovimientosPage() {
                             'inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold',
                             esTraspaso
                               ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
-                              : esPositivo
-                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+                              : esPrestamoOtorgado
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                                : esPagoPrestamo
+                                  ? 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300'
+                                  : esPositivo
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                                    : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
                           ].join(' ')}
                         >
                           {TIPO_ETIQUETA[mov.tipo]}
@@ -509,9 +554,13 @@ export function MovimientosPage() {
                           'px-4 py-3.5 text-right font-semibold whitespace-nowrap',
                           esTraspaso
                             ? 'text-blue-600 dark:text-blue-400'
-                            : esPositivo
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400',
+                            : esPrestamoOtorgado
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : esPagoPrestamo
+                                ? 'text-teal-600 dark:text-teal-400'
+                                : esPositivo
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400',
                         ].join(' ')}
                       >
                         {esPositivo ? '+' : '-'}
@@ -519,18 +568,32 @@ export function MovimientosPage() {
                       </td>
 
                       <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMovimientoEliminando(mov)
-                            setErrorEliminar(null)
-                          }}
-                          title="Eliminar movimiento"
-                          aria-label={`Eliminar ${mov.nombre}`}
-                          className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {mov.tipo === 'gasto' && (
+                            <button
+                              type="button"
+                              onClick={() => setMovimientoConvirtiendo(mov)}
+                              title="Marcar este gasto como préstamo"
+                              aria-label={`Marcar ${mov.nombre} como préstamo`}
+                              className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-700 dark:hover:bg-amber-950/60 dark:hover:text-amber-400"
+                            >
+                              <HandCoins className="h-4 w-4" />
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMovimientoEliminando(mov)
+                              setErrorEliminar(null)
+                            }}
+                            title="Eliminar movimiento"
+                            aria-label={`Eliminar ${mov.nombre}`}
+                            className="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -586,6 +649,22 @@ export function MovimientosPage() {
         cuentas={cuentas}
         onClose={cerrarModalTraspaso}
         onCreated={recargar}
+      />
+
+      {/* Modal Marcar Gasto como Préstamo */}
+      <ConvertirPrestamoModal
+        open={movimientoConvirtiendo !== null}
+        movimiento={movimientoConvirtiendo}
+        cuentaNombre={
+          movimientoConvirtiendo
+            ? (mapaCuentas.get(movimientoConvirtiendo.cuenta_id)?.nombre ??
+              `Cuenta #${movimientoConvirtiendo.cuenta_id}`)
+            : ''
+        }
+        personas={personas}
+        onClose={() => setMovimientoConvirtiendo(null)}
+        onConverted={recargar}
+        onPersonaCreada={(nueva) => setPersonas((prev) => [...prev, nueva])}
       />
 
       {/* Modal Confirmar Eliminación */}

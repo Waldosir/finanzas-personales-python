@@ -1,11 +1,21 @@
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre
+from app.models import (
+    AbonoPrestamo,
+    Cuenta,
+    Movimiento,
+    Persona,
+    Prestamo,
+    TipoMovimiento,
+    TipoMovimientoNombre,
+)
 from app.schemas.movimiento import (
     MovimientoCreate,
     MovimientoResponse,
@@ -25,8 +35,11 @@ def _formatear_monto(valor: Decimal) -> Decimal:
 def _construir_respuesta(
     movimiento: Movimiento,
     tipo_movimiento: TipoMovimiento,
+    prestamo_id: int | None = None,
+    persona_nombre: str | None = None,
+    prestamo_estado: Literal["pendiente", "saldado"] | None = None,
 ) -> MovimientoResponse:
-    """Construye la respuesta pública combinando el movimiento y su tipo."""
+    """Construye la respuesta pública combinando el movimiento, su tipo y metadatos de préstamo."""
     return MovimientoResponse(
         id=movimiento.id,
         cuenta_id=movimiento.cuenta_id,
@@ -37,7 +50,75 @@ def _construir_respuesta(
         monto=_formatear_monto(movimiento.monto),
         fecha=movimiento.fecha,
         creado_en=movimiento.creado_en,
+        prestamo_id=prestamo_id,
+        persona_nombre=persona_nombre,
+        prestamo_estado=prestamo_estado,
     )
+
+
+def _subconsultas_metadatos_prestamo():
+    """Devuelve subconsultas para enriquecer movimientos con metadatos de préstamo y cobro."""
+    abonos_por_prestamo_subq = (
+        select(
+            AbonoPrestamo.prestamo_id.label("prestamo_id"),
+            func.coalesce(func.sum(AbonoPrestamo.monto), 0).label("monto_abonado"),
+        )
+        .where(AbonoPrestamo.esta_eliminado.is_(False))
+        .group_by(AbonoPrestamo.prestamo_id)
+        .subquery()
+    )
+
+    prestamo_meta_subq = (
+        select(
+            Prestamo.movimiento_id.label("movimiento_id"),
+            Prestamo.id.label("prestamo_id"),
+            Persona.nombre.label("persona_nombre"),
+            func.coalesce(abonos_por_prestamo_subq.c.monto_abonado, 0).label(
+                "monto_abonado"
+            ),
+        )
+        .join(Persona, Prestamo.persona_id == Persona.id)
+        .outerjoin(
+            abonos_por_prestamo_subq,
+            Prestamo.id == abonos_por_prestamo_subq.c.prestamo_id,
+        )
+        .where(
+            Prestamo.esta_eliminado.is_(False),
+            Persona.esta_eliminado.is_(False),
+        )
+        .subquery()
+    )
+
+    pago_persona_subq = (
+        select(
+            AbonoPrestamo.movimiento_id.label("movimiento_id"),
+            func.min(Persona.nombre).label("persona_nombre"),
+        )
+        .join(Prestamo, AbonoPrestamo.prestamo_id == Prestamo.id)
+        .join(Persona, Prestamo.persona_id == Persona.id)
+        .where(
+            AbonoPrestamo.esta_eliminado.is_(False),
+            Prestamo.esta_eliminado.is_(False),
+            Persona.esta_eliminado.is_(False),
+        )
+        .group_by(AbonoPrestamo.movimiento_id)
+        .subquery()
+    )
+
+    return prestamo_meta_subq, pago_persona_subq
+
+
+def _calcular_estado_prestamo_desde_fila(
+    movimiento: Movimiento,
+    prestamo_id: int | None,
+    monto_abonado: Decimal | int | None,
+) -> Literal["pendiente", "saldado"] | None:
+    if prestamo_id is None:
+        return None
+    pendiente = _formatear_monto(movimiento.monto) - _formatear_monto(
+        Decimal(monto_abonado or 0)
+    )
+    return "pendiente" if pendiente > Decimal("0.00") else "saldado"
 
 
 def obtener_tipo_movimiento_por_nombre(
@@ -118,10 +199,25 @@ def listar_movimientos(
     offset: int = 0,
 ) -> list[MovimientoResponse]:
     """Lista y filtra los movimientos activos pertenecientes a cuentas activas del usuario."""
+    prestamo_meta_subq, pago_persona_subq = _subconsultas_metadatos_prestamo()
+
     consulta = (
-        select(Movimiento, TipoMovimiento)
+        select(
+            Movimiento,
+            TipoMovimiento,
+            prestamo_meta_subq.c.prestamo_id,
+            func.coalesce(
+                prestamo_meta_subq.c.persona_nombre,
+                pago_persona_subq.c.persona_nombre,
+            ).label("persona_nombre"),
+            prestamo_meta_subq.c.monto_abonado,
+        )
         .join(Cuenta, Movimiento.cuenta_id == Cuenta.id)
         .join(TipoMovimiento, Movimiento.tipo_movimiento_id == TipoMovimiento.id)
+        .outerjoin(
+            prestamo_meta_subq, Movimiento.id == prestamo_meta_subq.c.movimiento_id
+        )
+        .outerjoin(pago_persona_subq, Movimiento.id == pago_persona_subq.c.movimiento_id)
         .where(
             Cuenta.usuario_id == usuario_id,
             Cuenta.esta_eliminado.is_(False),
@@ -144,7 +240,18 @@ def listar_movimientos(
         .offset(offset)
     ).all()
 
-    return [_construir_respuesta(mov, tipo_mov) for mov, tipo_mov in filas]
+    return [
+        _construir_respuesta(
+            mov,
+            tipo_mov,
+            prestamo_id=prestamo_id,
+            persona_nombre=persona_nombre,
+            prestamo_estado=_calcular_estado_prestamo_desde_fila(
+                mov, prestamo_id, monto_abonado
+            ),
+        )
+        for mov, tipo_mov, prestamo_id, persona_nombre, monto_abonado in filas
+    ]
 
 
 def obtener_movimiento(
@@ -153,10 +260,47 @@ def obtener_movimiento(
     movimiento_id: int,
 ) -> MovimientoResponse:
     """Obtiene el detalle de un movimiento activo propio."""
-    movimiento, tipo_mov = obtener_movimiento_activo_propio(
-        db, usuario_id, movimiento_id
+    prestamo_meta_subq, pago_persona_subq = _subconsultas_metadatos_prestamo()
+    fila = db.execute(
+        select(
+            Movimiento,
+            TipoMovimiento,
+            prestamo_meta_subq.c.prestamo_id,
+            func.coalesce(
+                prestamo_meta_subq.c.persona_nombre,
+                pago_persona_subq.c.persona_nombre,
+            ).label("persona_nombre"),
+            prestamo_meta_subq.c.monto_abonado,
+        )
+        .join(Cuenta, Movimiento.cuenta_id == Cuenta.id)
+        .join(TipoMovimiento, Movimiento.tipo_movimiento_id == TipoMovimiento.id)
+        .outerjoin(
+            prestamo_meta_subq, Movimiento.id == prestamo_meta_subq.c.movimiento_id
+        )
+        .outerjoin(pago_persona_subq, Movimiento.id == pago_persona_subq.c.movimiento_id)
+        .where(
+            Movimiento.id == movimiento_id,
+            Movimiento.esta_eliminado.is_(False),
+            Cuenta.usuario_id == usuario_id,
+            Cuenta.esta_eliminado.is_(False),
+        )
+    ).first()
+    if fila is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Movimiento no encontrado.",
+        )
+
+    movimiento, tipo_mov, prestamo_id, persona_nombre, monto_abonado = fila
+    return _construir_respuesta(
+        movimiento,
+        tipo_mov,
+        prestamo_id=prestamo_id,
+        persona_nombre=persona_nombre,
+        prestamo_estado=_calcular_estado_prestamo_desde_fila(
+            movimiento, prestamo_id, monto_abonado
+        ),
     )
-    return _construir_respuesta(movimiento, tipo_mov)
 
 
 def eliminar_movimiento_logico(
@@ -164,10 +308,24 @@ def eliminar_movimiento_logico(
     usuario_id: int,
     movimiento_id: int,
 ) -> None:
-    """Marca un movimiento propio como eliminado lógicamente (esta_eliminado = TRUE)."""
+    """
+    Marca un movimiento propio como eliminado lógicamente (esta_eliminado = TRUE).
+    Si el movimiento es un préstamo con abonos activos, el trigger en PostgreSQL
+    bloquea la operación y aquí se traduce a 409 Conflict.
+    """
     movimiento, _ = obtener_movimiento_activo_propio(db, usuario_id, movimiento_id)
     movimiento.esta_eliminado = True
-    db.commit()
+    try:
+        db.commit()
+    except DBAPIError as exc:
+        db.rollback()
+        mensaje = str(exc.orig) if exc.orig is not None else str(exc)
+        if "No se puede eliminar el movimiento de préstamo" in mensaje:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="No se puede eliminar el movimiento del préstamo porque tiene abonos activos. Elimina primero los pagos asociados.",
+            ) from exc
+        raise
 
 
 def crear_traspaso(

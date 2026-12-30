@@ -3,10 +3,18 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Cuenta, Movimiento, TipoMovimiento, TipoMovimientoNombre
+from app.models import (
+    AbonoPrestamo,
+    Cuenta,
+    Movimiento,
+    Persona,
+    Prestamo,
+    TipoMovimiento,
+    TipoMovimientoNombre,
+)
 from app.schemas.resumen import ResumenFinancieroResponse
 
 DOS_DECIMALES = Decimal("0.01")
@@ -102,7 +110,11 @@ def obtener_resumen_financiero(
             Cuenta.esta_eliminado.is_(False),
             Movimiento.esta_eliminado.is_(False),
             TipoMovimiento.nombre.in_(
-                [TipoMovimientoNombre.INGRESO, TipoMovimientoNombre.GASTO]
+                [
+                    TipoMovimientoNombre.INGRESO,
+                    TipoMovimientoNombre.GASTO,
+                    TipoMovimientoNombre.PRESTAMO_OTORGADO,
+                ]
             ),
         )
         .group_by(TipoMovimiento.nombre)
@@ -123,8 +135,53 @@ def obtener_resumen_financiero(
     total_gastos = _formatear_monto(
         totales_por_tipo.get(TipoMovimientoNombre.GASTO, 0)
     )
+    total_prestamos_periodo = _formatear_monto(
+        totales_por_tipo.get(TipoMovimientoNombre.PRESTAMO_OTORGADO, 0)
+    )
     patrimonio_neto = _formatear_monto(patrimonio_raw)
     flujo_neto = _formatear_monto(total_ingresos - total_gastos)
+
+    abonos_subq = (
+        select(
+            AbonoPrestamo.prestamo_id.label("prestamo_id"),
+            func.coalesce(func.sum(AbonoPrestamo.monto), 0).label("monto_abonado"),
+        )
+        .where(AbonoPrestamo.esta_eliminado.is_(False))
+        .group_by(AbonoPrestamo.prestamo_id)
+        .subquery()
+    )
+    pendiente_expr = func.greatest(
+        Movimiento.monto - func.coalesce(abonos_subq.c.monto_abonado, 0),
+        0,
+    )
+    fila_prestamos = db.execute(
+        select(
+            func.coalesce(func.sum(pendiente_expr), 0).label("total_pendiente"),
+            func.coalesce(
+                func.sum(case((pendiente_expr > 0, 1), else_=0)),
+                0,
+            ).label("cantidad_pendientes"),
+        )
+        .select_from(Prestamo)
+        .join(Persona, Prestamo.persona_id == Persona.id)
+        .join(Movimiento, Prestamo.movimiento_id == Movimiento.id)
+        .join(Cuenta, Movimiento.cuenta_id == Cuenta.id)
+        .outerjoin(abonos_subq, Prestamo.id == abonos_subq.c.prestamo_id)
+        .where(
+            Prestamo.esta_eliminado.is_(False),
+            Persona.usuario_id == usuario_id,
+            Persona.esta_eliminado.is_(False),
+            Movimiento.esta_eliminado.is_(False),
+            Cuenta.esta_eliminado.is_(False),
+        )
+    ).first()
+
+    total_prestamos_pendiente = _formatear_monto(
+        fila_prestamos.total_pendiente if fila_prestamos is not None else 0
+    )
+    cantidad_prestamos_pendientes = int(
+        fila_prestamos.cantidad_pendientes if fila_prestamos is not None else 0
+    )
 
     return ResumenFinancieroResponse(
         patrimonio_neto=patrimonio_neto,
@@ -132,6 +189,9 @@ def obtener_resumen_financiero(
         total_gastos=total_gastos,
         flujo_neto=flujo_neto,
         cantidad_cuentas=cantidad_cuentas,
+        total_prestamos_periodo=total_prestamos_periodo,
+        total_prestamos_pendiente=total_prestamos_pendiente,
+        cantidad_prestamos_pendientes=cantidad_prestamos_pendientes,
         fecha_desde=inicio,
         fecha_hasta=fin,
     )

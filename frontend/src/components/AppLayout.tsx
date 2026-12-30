@@ -1,5 +1,6 @@
 import {
   ArrowLeftRight,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -16,6 +17,7 @@ const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/cuentas', label: 'Cuentas', icon: Wallet, end: false },
   { to: '/movimientos', label: 'Movimientos', icon: ArrowLeftRight, end: false },
+  { to: '/prestamos', label: 'Préstamos', icon: HandCoins, end: false },
   { to: '/perfil', label: 'Perfil', icon: User, end: false },
 ]
 

@@ -8,6 +8,7 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.cuenta import Cuenta
+    from app.models.persona import Persona
 
 
 class Usuario(Base):
@@ -43,5 +44,9 @@ class Usuario(Base):
 
     cuentas: Mapped[list["Cuenta"]] = relationship(
         "Cuenta",
+        back_populates="usuario",
+    )
+    personas: Mapped[list["Persona"]] = relationship(
+        "Persona",
         back_populates="usuario",
     )

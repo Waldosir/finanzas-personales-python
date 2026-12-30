@@ -48,6 +48,9 @@ class MovimientoResponse(BaseModel):
     monto: Decimal
     fecha: date
     creado_en: datetime
+    prestamo_id: int | None = None
+    persona_nombre: str | None = None
+    prestamo_estado: Literal["pendiente", "saldado"] | None = None
 
     model_config = ConfigDict(from_attributes=True)
 
