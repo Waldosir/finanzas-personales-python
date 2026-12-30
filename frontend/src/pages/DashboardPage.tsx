@@ -4,9 +4,11 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
+  Banknote,
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  HandCoins,
   Loader2,
   Plus,
   Scale,
@@ -76,6 +78,7 @@ const TIPO_ETIQUETA: Record<TipoMovimientoNombre, string> = {
 }
 
 type ModoPeriodo = 'mensual' | 'historico'
+type ModoDonaGastos = 'propio' | 'ocupado'
 
 function obtenerRangoMes(anio: number, mes: number): {
   fecha_desde: string
@@ -90,17 +93,20 @@ function obtenerRangoMes(anio: number, mes: number): {
   }
 }
 
-async function obtenerTodosLosGastos(filtros: {
-  fecha_desde?: string
-  fecha_hasta?: string
-}): Promise<MovimientoResponse[]> {
+async function obtenerMovimientosPorTipo(
+  tipo: TipoMovimientoNombre,
+  filtros: {
+    fecha_desde?: string
+    fecha_hasta?: string
+  },
+): Promise<MovimientoResponse[]> {
   const todos: MovimientoResponse[] = []
   let offset = 0
   const limit = 100
 
   while (true) {
     const lote = await listarMovimientos({
-      tipo: 'gasto',
+      tipo,
       fecha_desde: filtros.fecha_desde,
       fecha_hasta: filtros.fecha_hasta,
       limit,
@@ -124,9 +130,13 @@ export function DashboardPage() {
   const [mes, setMes] = useState<number>(() => new Date().getMonth() + 1)
   const [recargaId, setRecargaId] = useState<number>(0)
 
+  const [modoDonaGastos, setModoDonaGastos] = useState<ModoDonaGastos>('propio')
   const [resumen, setResumen] = useState<ResumenFinancieroResponse | null>(null)
   const [cuentas, setCuentas] = useState<CuentaResponse[]>([])
   const [gastosPeriodo, setGastosPeriodo] = useState<MovimientoResponse[]>([])
+  const [prestamosOtorgadosPeriodo, setPrestamosOtorgadosPeriodo] = useState<
+    MovimientoResponse[]
+  >([])
   const [ultimosMovimientos, setUltimosMovimientos] = useState<MovimientoResponse[]>([])
   const [cargando, setCargando] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
@@ -146,17 +156,27 @@ export function DashboardPage() {
     Promise.all([
       obtenerResumen(modo === 'mensual' ? { anio, mes } : {}),
       listarCuentas(),
-      obtenerTodosLosGastos(rango),
+      obtenerMovimientosPorTipo('gasto', rango),
+      obtenerMovimientosPorTipo('prestamo_otorgado', rango),
       listarMovimientos({ limit: 5 }),
     ])
-      .then(([resumenData, cuentasData, gastosData, recientesData]) => {
-        if (cancelado) return
-        setResumen(resumenData)
-        setCuentas(cuentasData)
-        setGastosPeriodo(gastosData)
-        setUltimosMovimientos(recientesData)
-        setError(null)
-      })
+      .then(
+        ([
+          resumenData,
+          cuentasData,
+          gastosData,
+          prestamosPeriodoData,
+          recientesData,
+        ]) => {
+          if (cancelado) return
+          setResumen(resumenData)
+          setCuentas(cuentasData)
+          setGastosPeriodo(gastosData)
+          setPrestamosOtorgadosPeriodo(prestamosPeriodoData)
+          setUltimosMovimientos(recientesData)
+          setError(null)
+        },
+      )
       .catch((err: unknown) => {
         if (cancelado) return
         if (err instanceof ApiError) {
@@ -204,13 +224,18 @@ export function DashboardPage() {
     return mapa
   }, [cuentas])
 
-  // Dona 1: Gastos del periodo agrupados por cuenta
+  // Dona 1: Gastos propios o Total ocupado (gastos + préstamos otorgados) por cuenta
   const slicesGastosPorCuenta: DonutSlice[] = useMemo(() => {
+    const origen =
+      modoDonaGastos === 'ocupado'
+        ? [...gastosPeriodo, ...prestamosOtorgadosPeriodo]
+        : gastosPeriodo
+
     const acumulados = new Map<number, number>()
-    for (const gasto of gastosPeriodo) {
-      const monto = Number(gasto.monto)
+    for (const mov of origen) {
+      const monto = Number(mov.monto)
       if (!Number.isNaN(monto) && monto > 0) {
-        acumulados.set(gasto.cuenta_id, (acumulados.get(gasto.cuenta_id) ?? 0) + monto)
+        acumulados.set(mov.cuenta_id, (acumulados.get(mov.cuenta_id) ?? 0) + monto)
       }
     }
 
@@ -221,7 +246,7 @@ export function DashboardPage() {
         value: Number(total.toFixed(2)),
       }))
       .sort((a, b) => b.value - a.value)
-  }, [gastosPeriodo, mapaCuentas])
+  }, [gastosPeriodo, prestamosOtorgadosPeriodo, modoDonaGastos, mapaCuentas])
 
   // Dona 2: Ahorros / saldos positivos por cuenta
   const slicesAhorrosPorCuenta: DonutSlice[] = useMemo(() => {
@@ -247,6 +272,11 @@ export function DashboardPage() {
 
   const patrimonioNum = Number(resumen?.patrimonio_neto ?? 0)
   const flujoNum = Number(resumen?.flujo_neto ?? 0)
+  const gastosNum = Number(resumen?.total_gastos ?? 0)
+  const prestamosPeriodoNum = Number(resumen?.total_prestamos_periodo ?? 0)
+  const totalOcupadoPeriodo = gastosNum + prestamosPeriodoNum
+  const prestamosPendienteNum = Number(resumen?.total_prestamos_pendiente ?? 0)
+  const prestamosPendientesCount = resumen?.cantidad_prestamos_pendientes ?? 0
 
   return (
     <section className="space-y-6">
@@ -458,9 +488,19 @@ export function DashboardPage() {
               <p className="mt-3 text-2xl font-bold tracking-tight text-rose-600 dark:text-rose-400">
                 {formatMoney(resumen?.total_gastos ?? 0)}
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {etiquetaPeriodo}
-              </p>
+              {prestamosPeriodoNum > 0 ? (
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  + {formatMoney(prestamosPeriodoNum)} en préstamos (
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    {formatMoney(totalOcupadoPeriodo)} total ocupado
+                  </span>
+                  )
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {etiquetaPeriodo}
+                </p>
+              )}
             </div>
 
             {/* Flujo Neto */}
@@ -490,15 +530,93 @@ export function DashboardPage() {
             </div>
           </div>
 
+          {/* Tarjeta separada: Préstamos por cobrar */}
+          <div className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/60 dark:bg-slate-900">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+                <HandCoins className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-400">
+                  Préstamos por cobrar
+                </p>
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                  <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                    {formatMoney(prestamosPendienteNum)}
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {prestamosPendientesCount === 0
+                      ? 'Sin préstamos pendientes por cobrar'
+                      : `${prestamosPendientesCount} ${
+                          prestamosPendientesCount === 1
+                            ? 'préstamo abierto'
+                            : 'préstamos abiertos'
+                        }`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <Link
+              to="/prestamos"
+              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 sm:self-auto dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950"
+            >
+              <span>Administrar préstamos</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
           {/* 2 Gráficas circulares (Donas) */}
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <DonutChart
-              title="Gastos por cuenta"
-              subtitle={`Distribución de gastos registrados en ${etiquetaPeriodo}`}
+              title={
+                modoDonaGastos === 'propio'
+                  ? 'Gastos por cuenta'
+                  : 'Total ocupado por cuenta'
+              }
+              subtitle={
+                modoDonaGastos === 'propio'
+                  ? `Solo gastos propios registrados en ${etiquetaPeriodo}`
+                  : `Gastos propios + préstamos otorgados en ${etiquetaPeriodo}`
+              }
               slices={slicesGastosPorCuenta}
               palette={PALETA_GASTOS}
-              centerLabel="Total gastado"
-              emptyMessage={`No registraste gastos en ${etiquetaPeriodo}.`}
+              centerLabel={
+                modoDonaGastos === 'propio' ? 'Gasto propio' : 'Total ocupado'
+              }
+              emptyMessage={
+                modoDonaGastos === 'propio'
+                  ? `No registraste gastos propios en ${etiquetaPeriodo}.`
+                  : `No registraste gastos ni préstamos en ${etiquetaPeriodo}.`
+              }
+              headerAction={
+                <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-800 dark:bg-slate-950">
+                  <button
+                    type="button"
+                    onClick={() => setModoDonaGastos('propio')}
+                    className={[
+                      'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                      modoDonaGastos === 'propio'
+                        ? 'bg-rose-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+                    ].join(' ')}
+                  >
+                    Gasto propio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModoDonaGastos('ocupado')}
+                    className={[
+                      'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                      modoDonaGastos === 'ocupado'
+                        ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+                    ].join(' ')}
+                  >
+                    Total ocupado
+                  </button>
+                </div>
+              }
             />
 
             <DonutChart
@@ -603,6 +721,8 @@ export function DashboardPage() {
                   const esPositivo = mov.signo === 1
                   const esTraspaso =
                     mov.tipo === 'entrada_cuenta' || mov.tipo === 'salida_cuenta'
+                  const esPrestamoOtorgado = mov.tipo === 'prestamo_otorgado'
+                  const esPagoPrestamo = mov.tipo === 'pago_prestamo'
 
                   return (
                     <li
@@ -615,13 +735,21 @@ export function DashboardPage() {
                             'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
                             esTraspaso
                               ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400'
-                              : esPositivo
-                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
-                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
+                              : esPrestamoOtorgado
+                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
+                                : esPagoPrestamo
+                                  ? 'bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-400'
+                                  : esPositivo
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400'
+                                    : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400',
                           ].join(' ')}
                         >
                           {esTraspaso ? (
                             <ArrowLeftRight className="h-4 w-4" />
+                          ) : esPrestamoOtorgado ? (
+                            <HandCoins className="h-4 w-4" />
+                          ) : esPagoPrestamo ? (
+                            <Banknote className="h-4 w-4" />
                           ) : esPositivo ? (
                             <ArrowDownLeft className="h-4 w-4" />
                           ) : (
@@ -634,7 +762,9 @@ export function DashboardPage() {
                           </p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {mapaCuentas.get(mov.cuenta_id)?.nombre ?? `Cuenta #${mov.cuenta_id}`} ·{' '}
-                            {TIPO_ETIQUETA[mov.tipo]} · {formatDate(mov.fecha)}
+                            {TIPO_ETIQUETA[mov.tipo]}
+                            {mov.persona_nombre ? ` (${mov.persona_nombre})` : ''} ·{' '}
+                            {formatDate(mov.fecha)}
                           </p>
                         </div>
                       </div>
@@ -644,9 +774,13 @@ export function DashboardPage() {
                           'shrink-0 text-sm font-semibold',
                           esTraspaso
                             ? 'text-blue-600 dark:text-blue-400'
-                            : esPositivo
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : 'text-rose-600 dark:text-rose-400',
+                            : esPrestamoOtorgado
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : esPagoPrestamo
+                                ? 'text-teal-600 dark:text-teal-400'
+                                : esPositivo
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400',
                         ].join(' ')}
                       >
                         {esPositivo ? '+' : '-'}
