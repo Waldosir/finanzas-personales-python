@@ -8,6 +8,7 @@ from app.routers import (
     health,
     movimientos,
     personas,
+    prestamos,
     resumen,
     usuarios,
 )
@@ -31,5 +32,6 @@ app.include_router(auth.router)
 app.include_router(usuarios.router)
 app.include_router(cuentas.router)
 app.include_router(personas.router)
+app.include_router(prestamos.router)
 app.include_router(movimientos.router)
 app.include_router(resumen.router)
