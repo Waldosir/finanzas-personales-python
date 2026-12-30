@@ -69,6 +69,8 @@ const PALETA_AHORROS = [
 const TIPO_ETIQUETA: Record<TipoMovimientoNombre, string> = {
   ingreso: 'Ingreso',
   gasto: 'Gasto',
+  prestamo_otorgado: 'Préstamo otorgado',
+  pago_prestamo: 'Pago de préstamo',
   entrada_cuenta: 'Entrada traspaso',
   salida_cuenta: 'Salida traspaso',
 }

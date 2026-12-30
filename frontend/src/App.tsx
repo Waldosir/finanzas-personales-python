@@ -6,6 +6,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MovimientosPage } from './pages/MovimientosPage'
 import { PerfilPage } from './pages/PerfilPage'
+import { PrestamosPage } from './pages/PrestamosPage'
 import { RegisterPage } from './pages/RegisterPage'
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="/" element={<DashboardPage />} />
             <Route path="/cuentas" element={<CuentasPage />} />
             <Route path="/movimientos" element={<MovimientosPage />} />
+            <Route path="/prestamos" element={<PrestamosPage />} />
             <Route path="/perfil" element={<PerfilPage />} />
           </Route>
         </Route>
